@@ -1,5 +1,74 @@
 # ROS2 Fast Data Streams Tutorial
 
+## The Most Important Concept: Async World, Sync Callback
+
+**ROS2 is inherently asynchronous.** Messages arrive whenever, callbacks fire unpredictably. We don't fight this.
+
+**But INSIDE each callback, we can be synchronous.** That's our choice.
+
+```
+┌─────────────────────────────────────────────────────────────────┐
+│                     THE ASYNC PART (ROS2)                       │
+│                                                                 │
+│   Messages arrive WHENEVER:                                     │
+│                                                                 │
+│   sensor ──► msg ──► msg ──► msg ──► msg ──►                   │
+│              ↓       ↓       ↓       ↓                         │
+│           callback callback callback callback                   │
+│           triggered triggered triggered triggered               │
+│                                                                 │
+│   We DON'T control WHEN callbacks fire.                        │
+│   That's async. That's ROS2. We accept it.                     │
+└─────────────────────────────────────────────────────────────────┘
+
+┌─────────────────────────────────────────────────────────────────┐
+│                     THE SYNC PART (Our approach)                │
+│                                                                 │
+│   INSIDE each callback, we process synchronously:              │
+│                                                                 │
+│   callback fires ──► step1 ──► step2 ──► step3 ──► done        │
+│                      (wait)    (wait)    (wait)                │
+│                                                                 │
+│   We DO control WHAT HAPPENS inside the callback.              │
+│   That's sync. That's our choice.                              │
+└─────────────────────────────────────────────────────────────────┘
+```
+
+### The Difference
+
+| Aspect | Async (ROS2 default) | Our Sync Approach |
+|--------|---------------------|-------------------|
+| **When callback fires** | Async (we don't control) | Async (same) |
+| **What happens inside** | Often async too (call_async, futures) | Synchronous (blocking) |
+| **Logic location** | Scattered across callbacks | One place |
+| **Reading the code** | Jump around | Top to bottom |
+
+### The Key Insight
+
+> **We're not making ROS2 synchronous.**
+> We're making **our processing logic** synchronous **within** ROS2's async framework.
+
+```
+ROS2 async event loop:
+    ↓
+    callback triggered (async - we don't control when)
+    ↓
+    ┌─────────────────────────────────┐
+    │  OUR CODE (sync - we control)   │
+    │                                 │
+    │  step1 → step2 → step3 → done   │
+    │                                 │
+    └─────────────────────────────────┘
+    ↓
+    callback returns
+    ↓
+    back to async event loop...
+```
+
+**The world is async. Our callback is sync.** That's the pattern.
+
+---
+
 ## The Core Philosophy: Everything in ONE Callback
 
 In ROS2, the **default tutorial approach** chains data through multiple nodes asynchronously:
