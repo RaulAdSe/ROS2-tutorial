@@ -1,0 +1,28 @@
+# Build artifacts
+build/
+install/
+log/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+.venv/
+
+# Logs
+*.log
+execution_logs/*.log
+
+# IDE
+.vscode/
+.idea/
+
+# Claude
+.claude/
+
+# Environment
+.envrc
+
+# OS
+.DS_Store
